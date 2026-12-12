@@ -335,6 +335,108 @@
     }
     .step-line.done { background: var(--green); }
 
+    /* Interactive Context Memory Flow Experiment Panel */
+    .memflow-wrap {
+      margin: 14px 22px 0;
+      background: var(--paper-card);
+      border: 1px solid var(--paper-border-strong);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .memflow-head {
+      padding: 10px 16px;
+      background: var(--paper-inset);
+      border-bottom: 1px solid var(--paper-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .memflow-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .memflow-grid {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr 22px 1.25fr 22px 1fr 22px 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    @media (max-width: 1120px) {
+      .memflow-grid { grid-template-columns: 1fr; }
+      .memflow-arrow { display: none; }
+    }
+    .mf-stage {
+      border: 1px solid var(--paper-border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: #fcfbf9;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mf-stage.state-active { border-color: var(--violet); background: var(--violet-soft); }
+    .mf-stage.state-pending { border-color: var(--amber); background: var(--amber-soft); }
+    .mf-stage.state-done { border-color: var(--green-border); background: var(--green-soft); }
+    .mf-stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mf-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .mf-stage.state-active .mf-kicker { color: var(--violet); }
+    .mf-stage.state-pending .mf-kicker { color: var(--amber); }
+    .mf-stage.state-done .mf-kicker { color: var(--green); }
+    .mf-heading { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+    .mf-body { font-size: 11.5px; color: var(--ink-secondary); line-height: 1.45; }
+    .mf-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    .mf-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--paper-border-strong);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mf-pill:hover { border-color: var(--violet); color: var(--violet); }
+    .memflow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--paper-border-strong);
+    }
+    .memflow-foot {
+      padding: 9px 16px;
+      border-top: 1px solid var(--paper-border);
+      background: var(--paper-inset);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+    .exp-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
     /* Split Workspace */
     .split-grid {
       padding: 18px 22px 36px;
@@ -1103,6 +1205,10 @@
             <span class="dot-green"></span>
             <span id="healthText">Agent Online</span>
           </span>
+          <button id="memFlowToggleBtn" class="status-pill" onclick="toggleMemoryFlow()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M9 7h6M12 10v4"/></svg>
+            <span>Memory Flow</span>
+          </button>
           <button class="status-pill" onclick="openRightTab('memory')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/></svg>
             <span>Memory (3-Tier)</span>
@@ -1138,6 +1244,85 @@
       </div>
 
       <div id="errorBox" class="error-banner hidden"></div>
+
+      <!-- Interactive Context Memory Flow Experiment Panel -->
+      <section id="memFlowPanel" class="memflow-wrap" aria-label="Context Memory Flow Visualization">
+        <div class="memflow-head">
+          <div class="memflow-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M9 7h6M12 10v4"/></svg>
+            <span>Context Memory Live Flow</span>
+            <span id="mfRunModeBadge" class="tag-pill">READY TO EXPERIMENT</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="toggleMemoryFlow()">Hide Panel</button>
+        </div>
+
+        <div class="memflow-grid">
+          <!-- Stage 1: Read SqliteStore -->
+          <div id="mfStage1" class="mf-stage">
+            <div class="mf-stage-top">
+              <span class="mf-kicker">1. Read · SqliteStore</span>
+              <span id="mfStage1Tag" class="tag-pill" style="font-size:9.5px;padding:1px 6px;">WAITING</span>
+            </div>
+            <div class="mf-heading">Recall Prior Memory</div>
+            <div id="mfStage1Body" class="mf-body">At run start, <code>load_memory</code> reads saved currency, past briefs, and confirmed term choices.</div>
+            <div id="mfStage1Pills" class="mf-pills"></div>
+          </div>
+
+          <div class="memflow-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </div>
+
+          <!-- Stage 2: Short-term Context Chain -->
+          <div id="mfStage2" class="mf-stage">
+            <div class="mf-stage-top">
+              <span class="mf-kicker">2. Chain · context_chain</span>
+              <span id="mfStage2Tag" class="tag-pill" style="font-size:9.5px;padding:1px 6px;">0 / 24 FIFO</span>
+            </div>
+            <div class="mf-heading">Node-by-Node Working Context</div>
+            <div id="mfStage2Body" class="mf-body">Each node pushes a compact frame passed forward into downstream LLM prompts.</div>
+            <div id="mfStage2Pills" class="mf-pills"></div>
+          </div>
+
+          <div class="memflow-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </div>
+
+          <!-- Stage 3: Transactional Write Queue -->
+          <div id="mfStage3" class="mf-stage">
+            <div class="mf-stage-top">
+              <span class="mf-kicker">3. Queue · memory_queue</span>
+              <span id="mfStage3Tag" class="tag-pill" style="font-size:9.5px;padding:1px 6px;">EMPTY</span>
+            </div>
+            <div class="mf-heading">Buffer New User Choices</div>
+            <div id="mfStage3Body" class="mf-body">Clarifications and plan edits queue here first so cancelled runs never pollute memory.</div>
+            <div id="mfStage3Pills" class="mf-pills"></div>
+          </div>
+
+          <div class="memflow-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </div>
+
+          <!-- Stage 4: Atomic Commit to SqliteStore -->
+          <div id="mfStage4" class="mf-stage">
+            <div class="mf-stage-top">
+              <span class="mf-kicker">4. Commit · save_memory</span>
+              <span id="mfStage4Tag" class="tag-pill" style="font-size:9.5px;padding:1px 6px;">WAITING</span>
+            </div>
+            <div class="mf-heading">Persist for Next Run</div>
+            <div id="mfStage4Body" class="mf-body">Drains the queue atomically into LangGraph's built-in SQLite Store for Run 2+.</div>
+            <div id="mfStage4Pills" class="mf-pills"></div>
+          </div>
+        </div>
+
+        <div class="memflow-foot">
+          <span><strong>Try Memory Experiment:</strong> Run 1 teaches the agent; Run 2 immediately recalls it in Stage 1.</span>
+          <div class="exp-btns">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="expReset()">Step A: Reset Profile</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="fillExample('Engineer, Texas')">Step B: Fill Run 1 (Engineer, Texas)</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="fillExample('Engineer, Dallas')">Step C: Fill Run 2 (Engineer, Dallas)</button>
+          </div>
+        </div>
+      </section>
 
       <!-- Main Split View -->
       <div class="split-grid">
@@ -1394,6 +1579,128 @@
 
     function fillExample(text) {
       document.getElementById("reqInput").value = text;
+      document.getElementById("reqInput").focus();
+    }
+
+    function toggleMemoryFlow() {
+      const panel = document.getElementById("memFlowPanel");
+      const btn = document.getElementById("memFlowToggleBtn");
+      const hidden = panel.classList.toggle("hidden");
+      if (btn) btn.style.borderColor = hidden ? "" : "var(--violet)";
+    }
+
+    async function expReset() {
+      await clearUserMemory();
+      resetWorkspace();
+      renderMemoryFlow(null);
+    }
+
+    function renderMemoryFlow(data) {
+      const s1 = document.getElementById("mfStage1");
+      const s2 = document.getElementById("mfStage2");
+      const s3 = document.getElementById("mfStage3");
+      const s4 = document.getElementById("mfStage4");
+      const modeBadge = document.getElementById("mfRunModeBadge");
+
+      if (!data) {
+        [s1, s2, s3, s4].forEach(el => el.className = "mf-stage");
+        modeBadge.className = "tag-pill";
+        modeBadge.textContent = "READY TO EXPERIMENT";
+        document.getElementById("mfStage1Tag").textContent = "WAITING";
+        document.getElementById("mfStage1Tag").className = "tag-pill";
+        document.getElementById("mfStage1Body").textContent = "At run start, load_memory reads saved currency, past briefs, and confirmed term choices.";
+        document.getElementById("mfStage1Pills").innerHTML = "";
+        document.getElementById("mfStage2Tag").textContent = "0 / 24 FIFO";
+        document.getElementById("mfStage2Tag").className = "tag-pill";
+        document.getElementById("mfStage2Body").textContent = "Each node pushes a compact frame passed forward into downstream LLM prompts.";
+        document.getElementById("mfStage2Pills").innerHTML = "";
+        document.getElementById("mfStage3Tag").textContent = "EMPTY";
+        document.getElementById("mfStage3Tag").className = "tag-pill";
+        document.getElementById("mfStage3Body").textContent = "Clarifications and plan edits queue here first so cancelled runs never pollute memory.";
+        document.getElementById("mfStage3Pills").innerHTML = "";
+        document.getElementById("mfStage4Tag").textContent = "WAITING";
+        document.getElementById("mfStage4Tag").className = "tag-pill";
+        document.getElementById("mfStage4Body").textContent = "Drains the queue atomically into LangGraph's built-in SQLite Store for Run 2+.";
+        document.getElementById("mfStage4Pills").innerHTML = "";
+        return;
+      }
+
+      const mem = data.memory_context || {};
+      const prefs = mem.preferences || {};
+      const pastRuns = mem.relevant_past_runs || [];
+      const disambigs = Object.values(mem.disambiguations || {});
+      const frames = data.context_chain || [];
+      const queue = data.memory_queue || [];
+      const commits = data.memory_commits || [];
+
+      // Stage 1: Recalled from SqliteStore
+      const recalledItems = [];
+      if (prefs.preferred_currency) recalledItems.push(`Pref: ${prefs.preferred_currency} (${prefs.preferred_pay_period || "annual"})`);
+      for (const r of pastRuns.slice(0, 2)) recalledItems.push(`Past: ${r.role} (${r.location})`);
+      for (const d of disambigs.slice(0, 2)) recalledItems.push(`Choice: "${d.ambiguous_term}" -> ${d.resolved_value}`);
+
+      s1.className = recalledItems.length ? "mf-stage state-done" : "mf-stage state-active";
+      document.getElementById("mfStage1Tag").className = recalledItems.length ? "tag-pill tag-green" : "tag-pill tag-violet";
+      document.getElementById("mfStage1Tag").textContent = recalledItems.length ? `${recalledItems.length} RECALLED` : "COLD START";
+      document.getElementById("mfStage1Body").textContent = recalledItems.length
+        ? `Loaded saved memory for "${data.user_id}" BEFORE analyzing your query:`
+        : `First run for "${data.user_id}" — no prior memory yet (will learn from this run).`;
+      document.getElementById("mfStage1Pills").innerHTML = recalledItems.map(txt =>
+        `<span class="mf-pill" onclick="openRightTab('memory')">${esc(txt)}</span>`
+      ).join("");
+
+      modeBadge.className = recalledItems.length ? "tag-pill tag-green" : "tag-pill tag-violet";
+      modeBadge.textContent = recalledItems.length ? "MEMORY RECALLED FROM PRIOR RUN" : "RUN 1 · COLD START (LEARNING)";
+
+      // Stage 2: Node-by-Node Context Chain (FIFO)
+      const hasDigest = frames.some(f => f.kind === "digest");
+      s2.className = data.status === "completed" ? "mf-stage state-done" : "mf-stage state-active";
+      document.getElementById("mfStage2Tag").className = data.status === "completed" ? "tag-pill tag-green" : "tag-pill tag-violet";
+      document.getElementById("mfStage2Tag").textContent = `${frames.length} / 24 FIFO${hasDigest ? " + DIGEST" : ""}`;
+      document.getElementById("mfStage2Body").textContent = `${frames.length} node frame(s) chained into prompts (click any node to inspect):`;
+      document.getElementById("mfStage2Pills").innerHTML = frames.slice(-6).map(f =>
+        `<span class="mf-pill" onclick="openRightTab('trace')" title="${esc(f.summary)}">#${String(f.seq).padStart(2, "0")} ${esc(f.node)}</span>`
+      ).join("");
+
+      // Stage 3: Transactional Memory Write Queue
+      if (queue.length > 0) {
+        s3.className = "mf-stage state-pending";
+        document.getElementById("mfStage3Tag").className = "tag-pill tag-amber";
+        document.getElementById("mfStage3Tag").textContent = `${queue.length} PENDING`;
+        document.getElementById("mfStage3Body").textContent = "Buffered in queue — NOT written to SQLite yet until run finishes:";
+        document.getElementById("mfStage3Pills").innerHTML = queue.map(ev =>
+          `<span class="mf-pill" onclick="openRightTab('trace')">${esc(ev.kind)} (${esc(ev.source_node)})</span>`
+        ).join("");
+      } else if (commits.length > 0) {
+        s3.className = "mf-stage state-done";
+        document.getElementById("mfStage3Tag").className = "tag-pill tag-green";
+        document.getElementById("mfStage3Tag").textContent = "DRAINED";
+        document.getElementById("mfStage3Body").textContent = "Queue drained cleanly by save_memory (0 pending items left).";
+        document.getElementById("mfStage3Pills").innerHTML = "";
+      } else {
+        s3.className = "mf-stage";
+        document.getElementById("mfStage3Tag").className = "tag-pill";
+        document.getElementById("mfStage3Tag").textContent = "0 QUEUED";
+        document.getElementById("mfStage3Body").textContent = "No new choices queued yet (clarify or edit plan to see PENDING items).";
+        document.getElementById("mfStage3Pills").innerHTML = "";
+      }
+
+      // Stage 4: Atomic Commit to SqliteStore
+      if (commits.length > 0) {
+        s4.className = "mf-stage state-done";
+        document.getElementById("mfStage4Tag").className = "tag-pill tag-green";
+        document.getElementById("mfStage4Tag").textContent = `${commits.length} SAVED`;
+        document.getElementById("mfStage4Body").textContent = "Committed to LangGraph SqliteStore — ready for your next search:";
+        document.getElementById("mfStage4Pills").innerHTML = commits.map(c =>
+          `<span class="mf-pill" onclick="openRightTab('memory')">Tier ${esc(c.tier)}: ${esc(c.key || c.kind)}</span>`
+        ).join("");
+      } else {
+        s4.className = "mf-stage";
+        document.getElementById("mfStage4Tag").className = "tag-pill";
+        document.getElementById("mfStage4Tag").textContent = data.status === "paused" ? "PAUSED" : "WAITING";
+        document.getElementById("mfStage4Body").textContent = "Waiting for run completion before committing to SqliteStore.";
+        document.getElementById("mfStage4Pills").innerHTML = "";
+      }
     }
 
     function openRightTab(tab) {
@@ -1464,6 +1771,7 @@
       document.getElementById("navEvidenceCnt").textContent = "0";
       document.getElementById("traceTabCnt").textContent = "0";
       document.getElementById("navChainCnt").textContent = "0";
+      renderMemoryFlow(null);
       openRightTab("report");
     }
 
@@ -1657,6 +1965,7 @@
 
       renderContextChain(data.context_chain || []);
       renderMemoryQueue(data.memory_queue || [], data.memory_commits || [], data.status, data.thread_id);
+      renderMemoryFlow(data);
 
       if (data.status === "paused" && data.interrupt) {
         if (data.interrupt.pause_type === "clarification") {
