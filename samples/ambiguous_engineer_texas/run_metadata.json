@@ -1,0 +1,473 @@
+{
+  "scenario": "ambiguous_request_with_hitl_pauses",
+  "request": "Engineer, Texas",
+  "thread_id": "thread_9263d6617d66",
+  "clarifying_questions_asked": [
+    {
+      "id": "role_specialization",
+      "field": "role",
+      "question": "What type of engineering role are you hiring for?",
+      "answer": "Software Engineer (Backend / Full-Stack)"
+    },
+    {
+      "id": "location_city",
+      "field": "location",
+      "question": "Which specific city or metro area in Texas is this role located in?",
+      "answer": "Austin, TX"
+    }
+  ],
+  "plan_edits_applied": {
+    "target_postings": 250
+  },
+  "approved_search_plan": {
+    "canonical_title": "Software Engineer",
+    "title_variants": [
+      "Software Engineer",
+      "Backend Engineer",
+      "Full Stack Developer"
+    ],
+    "location": "Austin, TX",
+    "country_code": "us",
+    "date_range_days": 30,
+    "target_postings": 250,
+    "min_relevant_postings": 15,
+    "target_currency": "USD",
+    "pay_period": "annual",
+    "work_mode": "unspecified",
+    "preferred_sources": [
+      "adzuna",
+      "muse",
+      "remotive"
+    ],
+    "rationale": "Targeting software engineering roles in Austin, TX using Adzuna as the primary source for broad geographic coverage, supplemented by Muse and Remotive for comprehensive tech market insights."
+  },
+  "node_trace": [
+    {
+      "node": "load_memory",
+      "summary": "Loaded memory for 'sample_ambiguous_user': currency=auto, 0 past brief(s), 9 learned skill alias(es).",
+      "timestamp": "2026-12-12T04:52:46.532407+00:00"
+    },
+    {
+      "node": "intake_and_assess",
+      "summary": "Request assessed as AMBIGUOUS (2 questions) for role='Engineer', location='Texas' (US, USD).",
+      "timestamp": "2026-12-12T04:52:49.104002+00:00"
+    },
+    {
+      "node": "clarify_with_user",
+      "summary": "Resumed from HITL Pause #1 with 2 user answer(s).",
+      "timestamp": "2026-12-12T04:52:49.117285+00:00"
+    },
+    {
+      "node": "apply_clarifications",
+      "summary": "Resolved request to role='Software Engineer (Backend / Full-Stack)', location='Austin, TX' (US, USD); 0 assumption(s); 1 memory event(s) queued.",
+      "timestamp": "2026-12-12T04:52:49.965429+00:00"
+    },
+    {
+      "node": "plan_search",
+      "summary": "Drafted plan: titles=['Software Engineer', 'Backend Engineer', 'Full Stack Developer'], location='Austin, TX' (us), window=30d, target=50.",
+      "timestamp": "2026-12-12T04:52:50.950596+00:00"
+    },
+    {
+      "node": "approve_search_plan",
+      "summary": "Search plan edited (target_postings) & approved at HITL Pause #2.",
+      "timestamp": "2026-12-12T04:52:50.967501+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 0/6).",
+      "timestamp": "2026-12-12T04:52:51.459573+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=50).",
+      "timestamp": "2026-12-12T04:52:51.470982+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 1/6).",
+      "timestamp": "2026-12-12T04:52:52.345718+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=100).",
+      "timestamp": "2026-12-12T04:52:52.353914+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 2/6).",
+      "timestamp": "2026-12-12T04:52:53.060100+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=150).",
+      "timestamp": "2026-12-12T04:52:53.069835+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 3/6).",
+      "timestamp": "2026-12-12T04:52:53.745797+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=200).",
+      "timestamp": "2026-12-12T04:52:53.747557+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 4/6).",
+      "timestamp": "2026-12-12T04:52:54.455518+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=250).",
+      "timestamp": "2026-12-12T04:52:57.215973+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Completed fetch loop (250 raw postings, 5/6 tool calls).",
+      "timestamp": "2026-12-12T04:52:57.224028+00:00"
+    },
+    {
+      "node": "dedupe_and_filter",
+      "summary": "Deduplicated 250 raw postings -> 214 unique (36 duplicates removed).",
+      "timestamp": "2026-12-12T04:52:57.256190+00:00"
+    },
+    {
+      "node": "merge_and_compute_metrics",
+      "summary": "Computed deterministic metrics across 214 relevant postings (8 batch(es)); disclosed pay=49 (22.9%); top skills=20.",
+      "timestamp": "2026-12-12T04:53:13.231894+00:00"
+    },
+    {
+      "node": "synthesize_brief",
+      "summary": "Generated structured MarketBrief (outlook=Competitive, 3 insights, model=gemini:gemini-2.5-flash).",
+      "timestamp": "2026-12-12T04:53:17.445794+00:00"
+    },
+    {
+      "node": "save_memory",
+      "summary": "Drained memory queue (2 event(s)) and committed 3 write(s) to LangGraph Store for run 'run_6c7f9527c3'.",
+      "timestamp": "2026-12-12T04:53:17.454413+00:00"
+    }
+  ],
+  "context_chain": [
+    {
+      "node": "load_memory",
+      "kind": "memory",
+      "summary": "Loaded memory for 'sample_ambiguous_user': currency=auto, 0 past brief(s), 9 learned skill alias(es).",
+      "facts": {
+        "user": "sample_ambiguous_user"
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:46.532407+00:00",
+      "seq": 1
+    },
+    {
+      "node": "intake_and_assess",
+      "kind": "decision",
+      "summary": "Request assessed as AMBIGUOUS (2 questions) for role='Engineer', location='Texas' (US, USD).",
+      "facts": {
+        "role": "Engineer",
+        "location": "Texas",
+        "country": "us",
+        "currency": "USD",
+        "is_clear": false,
+        "questions": [
+          "role_specialization",
+          "location_city"
+        ]
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:49.104002+00:00",
+      "seq": 2
+    },
+    {
+      "node": "clarify_with_user",
+      "kind": "observation",
+      "summary": "Resumed from HITL Pause #1 with 2 user answer(s).",
+      "facts": {
+        "role_specialization": "Software Engineer (Backend / Full-Stack)",
+        "location_city": "Austin, TX"
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:49.117285+00:00",
+      "seq": 3
+    },
+    {
+      "node": "apply_clarifications",
+      "kind": "decision",
+      "summary": "Resolved request to role='Software Engineer (Backend / Full-Stack)', location='Austin, TX' (US, USD); 0 assumption(s); 1 memory event(s) queued.",
+      "facts": {
+        "role": "Software Engineer (Backend / Full-Stack)",
+        "location": "Austin, TX",
+        "currency": "USD",
+        "queued_memory": [
+          "disambiguation"
+        ]
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:49.965429+00:00",
+      "seq": 4
+    },
+    {
+      "node": "plan_search",
+      "kind": "decision",
+      "summary": "Drafted plan: titles=['Software Engineer', 'Backend Engineer', 'Full Stack Developer'], location='Austin, TX' (us), window=30d, target=50.",
+      "facts": {
+        "titles": [
+          "Software Engineer",
+          "Backend Engineer",
+          "Full Stack Developer"
+        ],
+        "location": "Austin, TX",
+        "window_days": 30,
+        "target": 50,
+        "sources": [
+          "adzuna",
+          "muse",
+          "remotive"
+        ]
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:50.950596+00:00",
+      "seq": 5
+    },
+    {
+      "node": "approve_search_plan",
+      "kind": "observation",
+      "summary": "Search plan edited (target_postings) & approved at HITL Pause #2.",
+      "facts": {
+        "edits": {
+          "target_postings": 250
+        }
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:50.967501+00:00",
+      "seq": 6
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 0/6).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 0
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:51.459573+00:00",
+      "seq": 7
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=50).",
+      "facts": {
+        "added": 50,
+        "total_raw": 50
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:51.470982+00:00",
+      "seq": 8
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 1/6).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 50
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:52.345718+00:00",
+      "seq": 9
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=100).",
+      "facts": {
+        "added": 50,
+        "total_raw": 100
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:52.353914+00:00",
+      "seq": 10
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 2/6).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 100
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:53.060100+00:00",
+      "seq": 11
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=150).",
+      "facts": {
+        "added": 50,
+        "total_raw": 150
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:53.069835+00:00",
+      "seq": 12
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 3/6).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 150
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:53.745797+00:00",
+      "seq": 13
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=200).",
+      "facts": {
+        "added": 50,
+        "total_raw": 200
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:53.747557+00:00",
+      "seq": 14
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 4/6).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 200
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:54.455518+00:00",
+      "seq": 15
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=250).",
+      "facts": {
+        "added": 50,
+        "total_raw": 250
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:57.215973+00:00",
+      "seq": 16
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "observation",
+      "summary": "Completed fetch loop (250 raw postings, 5/6 tool calls).",
+      "facts": {
+        "raw": 250,
+        "calls": 5
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:57.224028+00:00",
+      "seq": 17
+    },
+    {
+      "node": "dedupe_and_filter",
+      "kind": "observation",
+      "summary": "Deduplicated 250 raw postings -> 214 unique (36 duplicates removed).",
+      "facts": {
+        "unique": 214,
+        "removed": 36
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:57.256190+00:00",
+      "seq": 18
+    },
+    {
+      "node": "merge_and_compute_metrics",
+      "kind": "observation",
+      "summary": "Computed deterministic metrics across 214 relevant postings (8 batch(es)); disclosed pay=49 (22.9%); top skills=20.",
+      "facts": {
+        "relevant": 214,
+        "median": "$162,500/yr",
+        "disclosed_pct": 22.9,
+        "top_skills": [
+          "AI",
+          "Java",
+          "Python",
+          "C++",
+          "Distributed Systems"
+        ],
+        "top_employer": "Oracle",
+        "confidence": "demand=High, pay=High, skills=High"
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:53:13.231894+00:00",
+      "seq": 19
+    },
+    {
+      "node": "synthesize_brief",
+      "kind": "decision",
+      "summary": "Generated structured MarketBrief (outlook=Competitive, 3 insights, model=gemini:gemini-2.5-flash).",
+      "facts": {
+        "outlook": "Competitive",
+        "insights": 3
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:53:17.445794+00:00",
+      "seq": 20
+    },
+    {
+      "node": "save_memory",
+      "kind": "memory",
+      "summary": "Drained memory queue (2 event(s)) and committed 3 write(s) to LangGraph Store for run 'run_6c7f9527c3'.",
+      "facts": {
+        "committed": [
+          "disambiguation",
+          "preference",
+          "episodic_brief"
+        ]
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:53:17.454413+00:00",
+      "seq": 21
+    }
+  ],
+  "memory_commits": [
+    {
+      "tier": 3,
+      "kind": "disambiguation",
+      "key": "engineer",
+      "value": "Software Engineer (Backend / Full-Stack)",
+      "source": "apply_clarifications"
+    },
+    {
+      "tier": 1,
+      "kind": "preference",
+      "value": {
+        "preferred_currency": "USD",
+        "preferred_pay_period": "annual"
+      }
+    },
+    {
+      "tier": 2,
+      "kind": "episodic_brief",
+      "key": "run_6c7f9527c3"
+    }
+  ],
+  "elapsed_seconds": 31.09
+}

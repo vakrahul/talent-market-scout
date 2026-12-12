@@ -1,0 +1,250 @@
+{
+  "scenario": "clear_request",
+  "request": "Data Analyst, Bangalore",
+  "thread_id": "thread_462faf8a2c00",
+  "clarifying_questions_asked": [],
+  "search_plan": {
+    "canonical_title": "Data Analyst",
+    "title_variants": [
+      "Data Analyst",
+      "Business Intelligence Analyst",
+      "Data Analytics Specialist"
+    ],
+    "location": "Bangalore",
+    "country_code": "in",
+    "date_range_days": 30,
+    "target_postings": 50,
+    "min_relevant_postings": 15,
+    "target_currency": "INR",
+    "pay_period": "annual",
+    "work_mode": "unspecified",
+    "preferred_sources": [
+      "search_adzuna_jobs",
+      "search_remotive_jobs"
+    ],
+    "rationale": "Targeting Data Analyst roles in Bangalore using Adzuna as the primary source due to strong regional coverage in India, complemented by Remotive to capture remote-friendly analytical opportunities."
+  },
+  "node_trace": [
+    {
+      "node": "load_memory",
+      "summary": "Loaded memory for 'sample_clear_user': currency=auto, 0 past brief(s), 8 learned skill alias(es).",
+      "timestamp": "2026-12-12T04:52:17.717736+00:00"
+    },
+    {
+      "node": "intake_and_assess",
+      "summary": "Request assessed as CLEAR for role='Data Analyst', location='Bangalore' (IN, INR).",
+      "timestamp": "2026-12-12T04:52:34.200169+00:00"
+    },
+    {
+      "node": "plan_search",
+      "summary": "Drafted plan: titles=['Data Analyst', 'Business Intelligence Analyst', 'Data Analytics Specialist'], location='Bangalore' (in), window=30d, target=50.",
+      "timestamp": "2026-12-12T04:52:35.553517+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Selected 1 jobs API tool call(s) (budget 0/2).",
+      "timestamp": "2026-12-12T04:52:36.230024+00:00"
+    },
+    {
+      "node": "jobs_tool_node",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=50).",
+      "timestamp": "2026-12-12T04:52:36.253294+00:00"
+    },
+    {
+      "node": "fetch_planner_llm",
+      "summary": "Completed fetch loop (50 raw postings, 1/2 tool calls).",
+      "timestamp": "2026-12-12T04:52:36.253294+00:00"
+    },
+    {
+      "node": "dedupe_and_filter",
+      "summary": "Deduplicated 50 raw postings -> 49 unique (1 duplicates removed).",
+      "timestamp": "2026-12-12T04:52:36.263642+00:00"
+    },
+    {
+      "node": "merge_and_compute_metrics",
+      "summary": "Computed deterministic metrics across 49 relevant postings (2 batch(es)); disclosed pay=7 (14.3%); top skills=20.",
+      "timestamp": "2026-12-12T04:52:43.022082+00:00"
+    },
+    {
+      "node": "synthesize_brief",
+      "summary": "Generated structured MarketBrief (outlook=Competitive, 3 insights, model=gemini:gemini-2.5-flash).",
+      "timestamp": "2026-12-12T04:52:46.381238+00:00"
+    },
+    {
+      "node": "save_memory",
+      "summary": "Drained memory queue (2 event(s)) and committed 3 write(s) to LangGraph Store for run 'run_6150b398d5'.",
+      "timestamp": "2026-12-12T04:52:46.398775+00:00"
+    }
+  ],
+  "context_chain": [
+    {
+      "node": "load_memory",
+      "kind": "memory",
+      "summary": "Loaded memory for 'sample_clear_user': currency=auto, 0 past brief(s), 8 learned skill alias(es).",
+      "facts": {
+        "user": "sample_clear_user"
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:17.717736+00:00",
+      "seq": 1
+    },
+    {
+      "node": "intake_and_assess",
+      "kind": "decision",
+      "summary": "Request assessed as CLEAR for role='Data Analyst', location='Bangalore' (IN, INR).",
+      "facts": {
+        "role": "Data Analyst",
+        "location": "Bangalore",
+        "country": "in",
+        "currency": "INR",
+        "is_clear": true
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:34.200169+00:00",
+      "seq": 2
+    },
+    {
+      "node": "plan_search",
+      "kind": "decision",
+      "summary": "Drafted plan: titles=['Data Analyst', 'Business Intelligence Analyst', 'Data Analytics Specialist'], location='Bangalore' (in), window=30d, target=50.",
+      "facts": {
+        "titles": [
+          "Data Analyst",
+          "Business Intelligence Analyst",
+          "Data Analytics Specialist"
+        ],
+        "location": "Bangalore",
+        "window_days": 30,
+        "target": 50,
+        "sources": [
+          "search_adzuna_jobs",
+          "search_remotive_jobs"
+        ]
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:35.553517+00:00",
+      "seq": 3
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "decision",
+      "summary": "Selected 1 jobs API tool call(s) (budget 0/2).",
+      "facts": {
+        "tools": [
+          "search_adzuna_jobs"
+        ],
+        "raw_so_far": 0
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:36.230024+00:00",
+      "seq": 4
+    },
+    {
+      "node": "jobs_tool_node",
+      "kind": "observation",
+      "summary": "Executed 1 tool call(s) -> +50 postings (total raw=50).",
+      "facts": {
+        "added": 50,
+        "total_raw": 50
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:36.253294+00:00",
+      "seq": 5
+    },
+    {
+      "node": "fetch_planner_llm",
+      "kind": "observation",
+      "summary": "Completed fetch loop (50 raw postings, 1/2 tool calls).",
+      "facts": {
+        "raw": 50,
+        "calls": 1
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:36.253294+00:00",
+      "seq": 6
+    },
+    {
+      "node": "dedupe_and_filter",
+      "kind": "observation",
+      "summary": "Deduplicated 50 raw postings -> 49 unique (1 duplicates removed).",
+      "facts": {
+        "unique": 49,
+        "removed": 1
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:36.263642+00:00",
+      "seq": 7
+    },
+    {
+      "node": "merge_and_compute_metrics",
+      "kind": "observation",
+      "summary": "Computed deterministic metrics across 49 relevant postings (2 batch(es)); disclosed pay=7 (14.3%); top skills=20.",
+      "facts": {
+        "relevant": 49,
+        "median": "\u20b91,450,000/yr (14.5 LPA)",
+        "disclosed_pct": 14.3,
+        "top_skills": [
+          "SQL",
+          "Python",
+          "Excel",
+          "AI",
+          "Tableau"
+        ],
+        "top_employer": "Eurofins GSC IT DC",
+        "confidence": "demand=High, pay=Medium, skills=High"
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:43.022082+00:00",
+      "seq": 8
+    },
+    {
+      "node": "synthesize_brief",
+      "kind": "decision",
+      "summary": "Generated structured MarketBrief (outlook=Competitive, 3 insights, model=gemini:gemini-2.5-flash).",
+      "facts": {
+        "outlook": "Competitive",
+        "insights": 3
+      },
+      "model_used": "gemini:gemini-2.5-flash",
+      "ts": "2026-12-12T04:52:46.381238+00:00",
+      "seq": 9
+    },
+    {
+      "node": "save_memory",
+      "kind": "memory",
+      "summary": "Drained memory queue (2 event(s)) and committed 3 write(s) to LangGraph Store for run 'run_6150b398d5'.",
+      "facts": {
+        "committed": [
+          "skill_alias",
+          "preference",
+          "episodic_brief"
+        ]
+      },
+      "model_used": null,
+      "ts": "2026-12-12T04:52:46.398775+00:00",
+      "seq": 10
+    }
+  ],
+  "memory_commits": [
+    {
+      "tier": 3,
+      "kind": "skill_alias",
+      "count": 1,
+      "source": "merge_and_compute_metrics"
+    },
+    {
+      "tier": 1,
+      "kind": "preference",
+      "value": {
+        "preferred_currency": "INR",
+        "preferred_pay_period": "annual"
+      }
+    },
+    {
+      "tier": 2,
+      "kind": "episodic_brief",
+      "key": "run_6150b398d5"
+    }
+  ],
+  "elapsed_seconds": 28.97
+}
