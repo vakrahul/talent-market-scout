@@ -22,16 +22,16 @@ dedupe_and_filter ─(<threshold & retries < 2)─> broaden_search ──> fetch
 
 ## 2. Human-in-the-Loop (HITL)
 The graph supports **two explicit pauses**, both implemented with LangGraph's `interrupt()` and resumed on the same `thread_id` via `Command(resume=...)`:
-1. **Pause #1 (`clarify_with_user`):** Triggered only when `intake_and_assess` flags the request as ambiguous (e.g., *"Engineer, Texas"*). Clear requests (e.g., *"Data Analyst, Bangalore"*) skip this node via conditional edge. If the user supplies vague or blank answers (`"idk"`, `"whatever"`), `apply_clarifications` never loops—it applies the question's documented default and records every assumption in `run_notes`.
+1. **Pause #1 (`clarify_with_user`):** Triggered only when `intake_and_assess` flags the request as ambiguous (e.g., *"Engineer, Texas"*). Clear requests (such as *"Data Analyst, Bangalore"*) skip this step via conditional edge. If the user supplies vague or blank answers (`"idk"`, `"whatever"`), `apply_clarifications` never loops—it applies the question's documented default and records every assumption in `run_notes`.
 2. **Pause #2 (`approve_search_plan`, toggleable):** Lets the CSM inspect or edit title variants, location, date window, target posting volume, or currency before live API calls execute.
 
 **Replay-safety detail:** Because LangGraph replays an interrupted node from the top upon `Command(resume=...)`, all LLM calls live in `intake_and_assess` and `plan_search`, while `clarify_with_user` and `approve_search_plan` are pure interrupt nodes. Resuming never duplicates LLM calls or double-writes memory.
 
 ## 3. Failure Modes (Honest Assessment)
-- **Truncated API snippets limit skill recall:** Adzuna returns ~500-character description previews rather than full job descriptions. As a result, technical tools listed lower in a posting are missed (~10% of analyzed postings yield zero extracted skills, and near-synonyms like *Cloud* vs. *Cloud Infrastructure* occasionally remain separate until canonicalized).
+- **Incomplete API replies restrict skill recall:** Adzuna outputs 500 character snippet descriptions, rather than full job postings. Consequently we miss out on many skill descriptions, particularly those at the bottom of the job posting.
 - **Free-tier API & LLM rate limits:** Under heavy `>200`-posting parallel `Send()` fan-out, Gemini's free-tier 15 RPM limit triggers `429` pacing, stretching latency to ~40–60s; Adzuna's evaluation tier caps uncached calls (mitigated via a persistent SQLite HTTP cache).
 - **Static FX & base-pay approximations:** Cross-currency normalization uses static reference FX rates (`USD_PER_UNIT`) and a 2,080 hrs/yr factor, which cannot capture equity/bonus packages or contractor overhead.
-- **Aggregator noise:** Adzuna's metro radius includes surrounding suburbs (e.g., Bee Cave for Austin), and staffing agencies that mask client names reduce employer-concentration accuracy.
+- **Noisy data:** Adzuna searches include surrounding areas like Bee Cave for Austin, and there is high noise with the presence of many staffing agencies hiding the actual name of the employer.
 
 ## 4. What's Next
 With more time, I would: (1) enrich postings from public employer ATS feeds (Greenhouse/Lever) to extract skills from full JDs rather than 500-char snippets; (2) add semantic vector indexing on the LangGraph `Store` for cross-run market-delta retrieval; (3) replace static FX tables with cached daily FX rates and separate total-comp equity mentions; (4) stream live node-by-node SSE progress to the Web UI; and (5) build a golden-set evaluation suite measuring relevance precision, skill F1, and salary-extraction accuracy across 10 diverse roles and geographies.
