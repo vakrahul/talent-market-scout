@@ -99,6 +99,9 @@ def test_adzuna_predicted_salary_excluded_from_disclosed_rate():
     assert metrics.compensation.median == 100_000.0
     assert metrics.compensation.predicted_median == 90_000.0
     assert metrics.compensation_confidence == "Low"
+    assert metrics.unique_employers_count == 2
+    assert len(metrics.compensation.salary_buckets) == 1
+    assert metrics.compensation.salary_buckets[0]["count"] == 1
 
 
 def test_spam_salary_outlier_rejected_and_zero_disclosure_graceful():

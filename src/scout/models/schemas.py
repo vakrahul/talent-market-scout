@@ -282,6 +282,7 @@ class CompensationStats(BaseModel):
     p75: float | None = None
     max_val: float | None = None
     predicted_median: float | None = None
+    salary_buckets: list[dict[str, Any]] = Field(default_factory=list)
     sample_posting_ids: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
     confidence_tag: ConfidenceLevel = "Low"
@@ -319,6 +320,7 @@ class ComputedMarketMetrics(BaseModel):
     postings_with_skills: int = 0
     batches_processed: int = 0
     recency: RecencyBreakdown = Field(default_factory=RecencyBreakdown)
+    unique_employers_count: int = 0
     top_employers: list[EmployerCount] = Field(default_factory=list)
     compensation: CompensationStats
     top_skills: list[SkillCount] = Field(default_factory=list)

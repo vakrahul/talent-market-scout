@@ -30,6 +30,44 @@ def exact_percentile(sorted_vals: list[float], q: float) -> float | None:
     return round(sorted_vals[lo] + frac * (sorted_vals[hi] - sorted_vals[lo]), 2)
 
 
+def _format_bucket_bound(val: float, currency: str, period: str) -> str:
+    cur = (currency or "USD").upper()
+    if period == "hourly":
+        return f"{val:.0f}/h"
+    if cur == "INR" and val >= 100_000:
+        return f"{val / 100_000:.0f}L"
+    if val >= 1000:
+        return f"{val / 1000:.0f}k"
+    return f"{val:.0f}"
+
+
+def compute_salary_buckets(
+    sorted_vals: list[float], currency: str, period: str, num_bins: int = 6
+) -> list[dict[str, Any]]:
+    """Build deterministic equal-width histogram buckets over employer-disclosed salaries."""
+    if not sorted_vals:
+        return []
+    lo, hi = sorted_vals[0], sorted_vals[-1]
+    if lo == hi or len(sorted_vals) == 1:
+        label = _format_bucket_bound(lo, currency, period)
+        return [{"label": label, "min": lo, "max": hi, "count": len(sorted_vals)}]
+
+    bins = min(num_bins, max(3, len(set(sorted_vals))))
+    step = (hi - lo) / bins
+    buckets: list[dict[str, Any]] = []
+    for i in range(bins):
+        b_lo = lo + i * step
+        b_hi = hi if i == bins - 1 else lo + (i + 1) * step
+        cnt = sum(
+            1
+            for v in sorted_vals
+            if (b_lo <= v <= b_hi if i == bins - 1 else b_lo <= v < b_hi)
+        )
+        label = f"{_format_bucket_bound(b_lo, currency, period)}–{_format_bucket_bound(b_hi, currency, period)}"
+        buckets.append({"label": label, "min": round(b_lo, 2), "max": round(b_hi, 2), "count": cnt})
+    return buckets
+
+
 def _confidence_for_demand(relevant_count: int) -> tuple[ConfidenceLevel, str]:
     if relevant_count >= 30:
         return "High", f"{relevant_count} relevant active postings (>=30 threshold)."
@@ -243,6 +281,7 @@ def compute_market_metrics(
         p75=exact_percentile(disclosed_midpoints, 0.75),
         max_val=round(disclosed_midpoints[-1], 2) if disclosed_midpoints else None,
         predicted_median=exact_percentile(predicted_midpoints, 0.50),
+        salary_buckets=compute_salary_buckets(disclosed_midpoints, target_currency, target_period),
         sample_posting_ids=disclosed_pids[:12],
         notes=comp_notes,
         confidence_tag=comp_conf,
@@ -292,6 +331,7 @@ def compute_market_metrics(
         postings_with_skills=sum(1 for skills in per_posting_skills.values() if skills),
         batches_processed=len(batch_results),
         recency=recency,
+        unique_employers_count=len(employer_pids),
         top_employers=top_employers,
         compensation=compensation,
         top_skills=top_skills,
