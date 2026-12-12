@@ -39,10 +39,77 @@ from scout.models.schemas import (
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
+# Lightweight domain & geographic synonym clusters for semantic Tier-2 episodic recall
+_SYNONYM_GROUPS: tuple[set[str], ...] = (
+    {"bangalore", "bengaluru", "karnataka", "india"},
+    {"mumbai", "bombay", "maharashtra", "india"},
+    {"hyderabad", "telangana", "india"},
+    {"delhi", "ncr", "gurgaon", "gurugram", "noida", "india"},
+    {"austin", "dallas", "houston", "san", "antonio", "texas", "tx", "usa", "us"},
+    {"sf", "francisco", "bay", "los", "angeles", "california", "ca", "usa", "us"},
+    {"nyc", "manhattan", "brooklyn", "york", "ny", "usa", "us"},
+    {"london", "manchester", "uk", "britain", "gb"},
+    {"swe", "sde", "software", "backend", "fullstack", "frontend", "developer", "engineer"},
+    {"data", "analytics", "analyst", "bi", "intelligence", "sql"},
+    {"ml", "ai", "machine", "learning", "scientist", "llm", "genai"},
+    {"devops", "sre", "platform", "infrastructure", "cloud", "kubernetes", "k8s"},
+    {"pm", "product", "manager", "owner"},
+)
+
+_TOKEN_EXPANSION: dict[str, set[str]] = {}
+for _grp in _SYNONYM_GROUPS:
+    for _tok in _grp:
+        _TOKEN_EXPANSION.setdefault(_tok, set()).update(_grp)
+
 
 def _tokenize(text: str) -> set[str]:
     stop = {"in", "at", "for", "the", "a", "an", "of", "and", "or", "role", "job", "jobs"}
     return {t for t in _TOKEN_RE.findall((text or "").lower()) if len(t) > 1 and t not in stop}
+
+
+def _expand_tokens(tokens: set[str]) -> set[str]:
+    expanded = set(tokens)
+    for t in tokens:
+        expanded.update(_TOKEN_EXPANSION.get(t, ()))
+    return expanded
+
+
+def compute_historical_delta(
+    current_role: str,
+    current_location: str,
+    current_relevant: int,
+    current_median: float | None,
+    current_currency: str,
+    current_skills: list[str],
+    past_runs: list[EpisodicBriefRecord],
+) -> dict[str, Any] | None:
+    """Compute a deterministic cross-run market delta against the most relevant prior brief."""
+    if not past_runs:
+        return None
+    baseline = past_runs[0]
+    delta: dict[str, Any] = {
+        "baseline_run_id": baseline.run_id,
+        "baseline_role": baseline.role,
+        "baseline_location": baseline.location,
+        "baseline_created_at": baseline.created_at,
+        "volume_delta": current_relevant - baseline.relevant_postings,
+        "baseline_volume": baseline.relevant_postings,
+    }
+    if (
+        current_median is not None
+        and baseline.median_salary is not None
+        and baseline.median_salary > 0
+        and baseline.currency.upper() == current_currency.upper()
+    ):
+        pct = round(((current_median - baseline.median_salary) / baseline.median_salary) * 100.0, 1)
+        delta["median_salary_delta_pct"] = pct
+        delta["baseline_median"] = baseline.median_salary
+        delta["currency"] = current_currency
+    prev_set = set(baseline.top_skills)
+    curr_set = set(current_skills[:6])
+    delta["shared_top_skills"] = sorted(curr_set & prev_set)
+    delta["new_top_skills"] = sorted(curr_set - prev_set)
+    return delta
 
 
 class SqliteBackedStore(InMemoryStore):
@@ -205,23 +272,29 @@ class ContextMemoryService:
         raw_query: str,
         limit: int = 3,
     ) -> list[EpisodicBriefRecord]:
-        """Recall past briefs relevant to the current role/location using lexical overlap."""
+        """Recall past briefs using exact + domain/geo synonym expansion and recency decay."""
         all_runs = self.list_runs(user_id=user_id, limit=50)
         if not all_runs:
             return []
-        query_tokens = _tokenize(raw_query)
-        if not query_tokens:
+        query_exact = _tokenize(raw_query)
+        if not query_exact:
             return all_runs[:limit]
+        query_expanded = _expand_tokens(query_exact)
 
         scored: list[tuple[float, EpisodicBriefRecord]] = []
         for idx, rec in enumerate(all_runs):
-            rec_tokens = _tokenize(f"{rec.role} {rec.location} {' '.join(rec.top_skills)}")
-            overlap = len(query_tokens & rec_tokens)
-            # Slight recency bonus so exact repeats rank newest-first
-            recency_bonus = max(0.0, 0.25 - idx * 0.02)
-            if overlap > 0:
-                score = overlap / max(1, len(query_tokens)) + recency_bonus
-                scored.append((score, rec))
+            rec_exact = _tokenize(f"{rec.role} {rec.location} {' '.join(rec.top_skills)}")
+            rec_expanded = _expand_tokens(rec_exact)
+            exact_hits = len(query_exact & rec_exact)
+            semantic_hits = len(query_expanded & rec_expanded) - exact_hits
+            if exact_hits == 0 and semantic_hits == 0:
+                continue
+            # Weight exact matches 2x over synonym/regional matches + mild recency decay
+            score = (
+                (2.0 * exact_hits + 0.75 * max(0, semantic_hits)) / max(1, len(query_exact))
+                + max(0.0, 0.25 - idx * 0.02)
+            )
+            scored.append((score, rec))
 
         scored.sort(key=lambda pair: pair[0], reverse=True)
         return [rec for _, rec in scored[:limit]]

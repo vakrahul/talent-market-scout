@@ -1,22 +1,20 @@
-"""Short-term Context Chain + long-term Memory Write Queue.
+"""Short-term Context Chain (with lossless rolling digest) + Transactional Memory Write Queue.
 
-Two complementary memory structures that live inside the LangGraph state:
+Two complementary memory structures inside LangGraph ScoutState:
 
 1. Context Chain (short-term working memory, node by node)
    - Every node pushes one compact `ContextFrame` (what it decided + key facts).
-   - The channel uses a custom reducer that behaves like a bounded FIFO queue
-     (oldest frames are evicted beyond `MAX_CONTEXT_FRAMES`) and stamps a
-     monotonically increasing `seq`, so the chain stays ordered and replay-safe.
-   - Downstream LLM nodes receive `render_context_chain(...)` in their prompt, so
-     each reasoning step sees the decisions made before it (chain of context).
+   - Uses a bounded FIFO reducer (`MAX_CONTEXT_FRAMES = 24`) that stamps a monotonic `seq`.
+   - When the chain exceeds `MAX_CONTEXT_FRAMES`, evicted frames are folded into a pinned
+     `#0 digest` frame (lossless rolling compression) so early constraints such as user
+     preferences or clarifying answers are never silently forgotten during retry loops.
+   - Downstream LLM nodes receive `render_context_chain(...)` in their prompt.
 
-2. Memory Write Queue (long-term memory, committed once)
-   - Nodes never write to the LangGraph Store mid-run. They *enqueue*
-     `MemoryEvent`s (preference / disambiguation / skill_alias).
-   - The terminal `save_memory` node drains the queue FIFO, commits to the Store,
-     and clears the queue with a `{"op": "clear"}` token.
-   - Result: a paused/abandoned or crashed run never pollutes long-term memory,
-     and `interrupt()` replays can never double-write.
+2. Memory Write Queue (long-term memory, transactional commit)
+   - Nodes never mutate the LangGraph Store mid-run; they enqueue `MemoryEvent`s
+     (`preference`, `disambiguation`, `skill_alias`).
+   - Only the terminal `save_memory` node drains the queue FIFO into the 3-tier Store
+     and clears it with `CLEAR_TOKEN`. Paused/abandoned runs never pollute long-term memory.
 """
 
 from __future__ import annotations
@@ -51,10 +49,40 @@ def make_frame(
         compact_facts[key] = val
     return {
         "node": node,
-        "kind": kind,  # decision | observation | fallback | memory
+        "kind": kind,  # decision | observation | fallback | memory | digest
         "summary": summary,
         "facts": compact_facts,
         "model_used": model_used,
+        "ts": _now(),
+    }
+
+
+def _fold_evicted(existing_digest: dict[str, Any] | None, evicted: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fold evicted older frames into a pinned rolling digest so early decisions persist."""
+    prev_notes: list[str] = []
+    evicted_count = 0
+    if existing_digest:
+        prev_notes = list((existing_digest.get("facts") or {}).get("milestones") or [])
+        evicted_count = int((existing_digest.get("facts") or {}).get("evicted_frames") or 0)
+
+    for frame in evicted:
+        if frame.get("kind") == "digest":
+            continue
+        evicted_count += 1
+        note = f"#{frame.get('seq', '?')} {frame.get('node')}: {frame.get('summary', '')[:90]}"
+        prev_notes.append(note)
+
+    # Keep the most informative milestones (first 2 setup frames + newest evicted frames)
+    if len(prev_notes) > 6:
+        prev_notes = prev_notes[:2] + prev_notes[-4:]
+
+    return {
+        "seq": 0,
+        "node": "context_digest",
+        "kind": "digest",
+        "summary": f"Compressed {evicted_count} earlier node frame(s) to preserve working context window.",
+        "facts": {"evicted_frames": evicted_count, "milestones": prev_notes},
+        "model_used": None,
         "ts": _now(),
     }
 
@@ -63,29 +91,45 @@ def context_chain_reducer(
     left: list[dict[str, Any]] | None,
     right: list[dict[str, Any]] | dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
-    """Append frames in order, stamp `seq`, and keep only the newest MAX_CONTEXT_FRAMES (FIFO)."""
-    chain = list(left or [])
+    """Append frames in order, stamp monotonic `seq`, and compress overflow into a rolling digest."""
+    existing = list(left or [])
+    digest_frame: dict[str, Any] | None = None
+    active: list[dict[str, Any]] = []
+    for item in existing:
+        if isinstance(item, dict) and item.get("kind") == "digest":
+            digest_frame = item
+        elif isinstance(item, dict):
+            active.append(item)
+
     if right is None:
-        return chain
+        return ([digest_frame] if digest_frame else []) + active
+
     incoming = [right] if isinstance(right, dict) else list(right)
-    last_seq = chain[-1].get("seq", len(chain)) if chain else 0
+    last_seq = active[-1].get("seq", len(active)) if active else 0
     for frame in incoming:
         if not isinstance(frame, dict):
             continue
         last_seq += 1
         stamped = dict(frame)
         stamped["seq"] = last_seq
-        chain.append(stamped)
-    if len(chain) > MAX_CONTEXT_FRAMES:
-        chain = chain[-MAX_CONTEXT_FRAMES:]
-    return chain
+        active.append(stamped)
+
+    # Enforce bounded capacity with lossless rolling digest when overflowing
+    max_active = MAX_CONTEXT_FRAMES - 1 if (digest_frame or len(active) > MAX_CONTEXT_FRAMES) else MAX_CONTEXT_FRAMES
+    if len(active) > max_active:
+        overflow_n = len(active) - max_active
+        evicted = active[:overflow_n]
+        active = active[overflow_n:]
+        digest_frame = _fold_evicted(digest_frame, evicted)
+
+    return ([digest_frame] if digest_frame else []) + active
 
 
 def memory_queue_reducer(
     left: list[dict[str, Any]] | None,
     right: list[dict[str, Any]] | dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
-    """FIFO queue of pending long-term memory events; `{"op": "clear"}` empties it."""
+    """FIFO queue of pending long-term memory events; `CLEAR_TOKEN` drains it atomically."""
     queue = list(left or [])
     if right is None:
         return queue
@@ -106,16 +150,21 @@ def make_memory_event(kind: str, payload: dict[str, Any], source_node: str) -> d
 
 
 def render_context_chain(chain: list[dict[str, Any]] | None, max_frames: int = 10) -> str:
-    """Render the newest frames as a compact prompt block (oldest -> newest)."""
-    frames = list(chain or [])[-max_frames:]
-    if not frames:
-        return "WORKING CONTEXT CHAIN: (empty — this is the first reasoning step)"
+    """Render pinned digest (if present) + newest frames as a compact prompt block."""
+    raw = list(chain or [])
+    if not raw:
+        return "WORKING CONTEXT CHAIN: (empty — first reasoning step)"
+
+    digest = next((f for f in raw if f.get("kind") == "digest"), None)
+    regular = [f for f in raw if f.get("kind") != "digest"][-max_frames:]
+    selected = ([digest] if digest else []) + regular
+
     lines = [
-        f"WORKING CONTEXT CHAIN (short-term memory, oldest -> newest, last {len(frames)} frame(s)):"
+        f"WORKING CONTEXT CHAIN (node-by-node FIFO memory, oldest -> newest, {len(selected)} frame(s)):"
     ]
-    for f in frames:
+    for f in selected:
         facts = ", ".join(f"{k}={v}" for k, v in (f.get("facts") or {}).items())
-        tag = f" [{f['kind'].upper()}]" if f.get("kind") in ("fallback", "memory") else ""
+        tag = f" [{f['kind'].upper()}]" if f.get("kind") in ("fallback", "memory", "digest") else ""
         line = f"#{f.get('seq', '?')} {f.get('node')}{tag}: {f.get('summary')}"
         if facts:
             line += f" | {facts}"

@@ -63,7 +63,7 @@ from scout.memory.context_chain import (
     make_memory_event,
     render_context_chain,
 )
-from scout.memory.store import ContextMemoryService
+from scout.memory.store import ContextMemoryService, compute_historical_delta
 from scout.models.schemas import (
     BatchAnalysisResult,
     BatchLLMOutput,
@@ -996,6 +996,15 @@ class ScoutNodes:
             "max": format_money(comp.max_val, cur, per),
             "predicted_median": format_money(comp.predicted_median, cur, per),
         }
+        historical_delta = compute_historical_delta(
+            current_role=plan.canonical_title,
+            current_location=plan.location,
+            current_relevant=metrics.relevant_count,
+            current_median=comp.median,
+            current_currency=cur,
+            current_skills=[s.canonical_skill for s in metrics.top_skills[:6]],
+            past_runs=mem_ctx.relevant_past_runs,
+        )
         messages = [
             SystemMessage(content=SYNTHESIZE_BRIEF_SYSTEM_PROMPT),
             HumanMessage(
@@ -1006,8 +1015,8 @@ class ScoutNodes:
                     f"COMPUTED_METRICS (100% verified — cite ONLY these numbers):\n"
                     f"{json.dumps(metrics_for_prompt, indent=2)}\n\n"
                     f"BATCH_OBSERVATIONS:\n{json.dumps(observations[:12], indent=2)}\n\n"
-                    f"HISTORICAL_MEMORY (prior runs — keep strictly separate from current counts):\n"
-                    f"{json.dumps([r.model_dump() for r in mem_ctx.relevant_past_runs], indent=2)}\n\n"
+                    f"HISTORICAL_MEMORY (prior runs & deterministic cross-run delta — keep strictly separate from current counts):\n"
+                    f"{json.dumps({'past_runs': [r.model_dump() for r in mem_ctx.relevant_past_runs], 'historical_delta': historical_delta}, indent=2)}\n\n"
                     f"ASSUMPTIONS & BROADENING:\n"
                     f"{json.dumps({'assumptions': state.get('assumptions', []), 'broadening': state.get('broadening_history', [])}, indent=2)}\n\n"
                     f"{_chain_block(state, max_frames=12)}"

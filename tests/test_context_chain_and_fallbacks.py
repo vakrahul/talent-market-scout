@@ -21,6 +21,8 @@ from scout.memory.context_chain import (
     memory_queue_reducer,
     render_context_chain,
 )
+from scout.memory.store import ContextMemoryService, compute_historical_delta, create_memory_store
+from scout.models.schemas import EpisodicBriefRecord
 from scout.service import ScoutService
 from tests.test_graph_flow import FakeLLMRouter, _make_fake_postings
 
@@ -38,17 +40,61 @@ class TotalOutageLLMRouter(LLMRouter):
         raise RuntimeError("Simulated total LLM outage on tool calling")
 
 
-def test_context_chain_fifo_bounded_and_sequential():
+def test_context_chain_fifo_bounded_with_rolling_digest():
     chain: list[dict[str, Any]] = []
     for i in range(MAX_CONTEXT_FRAMES + 5):
         chain = context_chain_reducer(chain, [make_frame(f"node_{i}", f"step {i}", facts={"idx": i})])
 
     assert len(chain) == MAX_CONTEXT_FRAMES
-    # Oldest 5 evicted FIFO; newest sequence number preserved monotonically
-    assert chain[0]["seq"] == 6
+    # Pinned #0 rolling digest compresses the evicted older frames instead of losing them silently
+    assert chain[0]["kind"] == "digest"
+    assert chain[0]["seq"] == 0
+    assert chain[0]["facts"]["evicted_frames"] == 6
     assert chain[-1]["seq"] == MAX_CONTEXT_FRAMES + 5
     rendered = render_context_chain(chain, max_frames=4)
+    assert "[DIGEST]" in rendered
     assert f"#{MAX_CONTEXT_FRAMES + 5}" in rendered
+
+
+def test_semantic_episodic_recall_and_historical_delta():
+    store = create_memory_store(":memory:")
+    svc = ContextMemoryService(store)
+    svc.save_episodic_run(
+        "csm_1",
+        EpisodicBriefRecord(
+            run_id="run_austin",
+            role="Software Engineer",
+            location="Austin, TX",
+            country_code="us",
+            currency="USD",
+            pay_period="annual",
+            relevant_postings=180,
+            median_salary=150_000.0,
+            disclosed_share_pct=22.0,
+            top_skills=["Python", "Java", "AI"],
+            hiring_outlook="Competitive",
+        ),
+    )
+    # Query uses synonym shorthand ("SWE, Dallas") — must still recall Austin Software Engineer!
+    recalled = svc.recall_relevant_runs("csm_1", "SWE, Dallas", limit=3)
+    assert len(recalled) == 1
+    assert recalled[0].run_id == "run_austin"
+
+    delta = compute_historical_delta(
+        current_role="Backend Engineer",
+        current_location="Dallas, TX",
+        current_relevant=210,
+        current_median=165_000.0,
+        current_currency="USD",
+        current_skills=["Python", "Go", "AI"],
+        past_runs=recalled,
+    )
+    assert delta is not None
+    assert delta["volume_delta"] == 30
+    assert delta["median_salary_delta_pct"] == 10.0
+    assert delta["shared_top_skills"] == ["AI", "Python"]
+    assert delta["new_top_skills"] == ["Go"]
+    store.close()
 
 
 def test_memory_queue_fifo_and_clear_token():
