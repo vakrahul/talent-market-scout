@@ -1,0 +1,21 @@
+# Never include local secrets, venvs, runtime DBs, git history, or PDFs in container builds
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+.venv/
+venv/
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.pdf
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+tests/
+samples/
+scripts/
