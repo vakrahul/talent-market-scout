@@ -1,0 +1,22 @@
+# Never upload local secrets, venvs, runtime DBs, or test artifacts to Vercel
+.env
+.env.*
+!.env.example
+.git/
+.venv/
+venv/
+data/
+.insta/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.pdf
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+tests/
+samples/
+scripts/
+Dockerfile
+docker-compose.yml

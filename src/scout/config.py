@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_data_dir() -> Path:
+    # Vercel serverless filesystems are read-only outside /tmp
+    if os.environ.get("VERCEL"):
+        return Path("/tmp/scout_data")
+    return Path("./data")
 
 
 class Settings(BaseSettings):
@@ -42,8 +50,24 @@ class Settings(BaseSettings):
     adzuna_app_key: str | None = Field(default=None, alias="ADZUNA_APP_KEY")
     rapidapi_key: str | None = Field(default=None, alias="RAPIDAPI_KEY")
 
+    @field_validator(
+        "gemini_api_key",
+        "google_api_key",
+        "anthropic_api_key",
+        "adzuna_app_id",
+        "adzuna_app_key",
+        "rapidapi_key",
+        mode="before",
+    )
+    @classmethod
+    def _strip_secret_whitespace(cls, v: str | None) -> str | None:
+        if isinstance(v, str):
+            cleaned = v.strip()
+            return cleaned or None
+        return v
+
     # Storage & caching
-    data_dir: Path = Field(default=Path("./data"), alias="DATA_DIR")
+    data_dir: Path = Field(default_factory=_default_data_dir, alias="DATA_DIR")
     enable_api_cache: bool = Field(default=True, alias="ENABLE_API_CACHE")
     api_cache_ttl_hours: int = Field(default=168, alias="API_CACHE_TTL_HOURS")
 

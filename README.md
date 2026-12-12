@@ -5,10 +5,12 @@
 ![LangChain](https://img.shields.io/badge/LangChain-Tool%20Calling%20%2B%20Pydantic-16794c?style=flat-square)
 ![Tests](https://img.shields.io/badge/Tests-25%2F25%20Passing-16794c?style=flat-square)
 ![Lint](https://img.shields.io/badge/Ruff-0%20Issues-1e5aa8?style=flat-square)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-5a46e5?style=flat-square)](https://talent-market-scout-sigma.vercel.app)
 
 A human-in-the-loop AI talent intelligence agent built with **LangGraph** and **LangChain** for Joveo's Customer Success workflow. Given a hiring request, it clarifies ambiguity when needed, plans and executes real jobs API searches via bound `@tool`s, analyzes `>200` job postings in parallel using LangGraph's `Send` API, computes deterministic traceable market statistics, and produces an executive **Talent Market Brief** in **JSON**, **Markdown**, and an interactive **Joveo split-pane Paper UI**.
 
-> **Read the 1-page architectural deep dive:** [`WRITEUP.md`](WRITEUP.md)
+> **Live Deployed App:** https://talent-market-scout-sigma.vercel.app
+> **1-Page Architectural Write-Up:** [`WRITEUP.md`](WRITEUP.md)
 
 ---
 
