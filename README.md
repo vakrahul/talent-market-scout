@@ -23,12 +23,12 @@ A human-in-the-loop AI recruitment intelligence agent built with **LangGraph** a
   - **Map (LLM)**: per-posting relevance filtering, skill extraction, work mode, seniority, and unstructured pay quotes.
   - **Reduce (Deterministic Python)**: exact P25 / Median (P50) / P75 percentiles across the full distribution (avoiding the error of averaging batch medians), separation of Adzuna `salary_is_predicted=1` estimates from true employer-disclosed pay, multi-currency / hourly / monthly / Indian **LPA** normalization, and once-per-posting canonical skill counting (`Postgres` / `PostgreSQL` / `PSQL` -> `PostgreSQL`).
 - **Layered Context Memory (Context Chain + Transactional Queue + 3-Tier LangGraph `Store`)**:
-  - **Short-term Context Chain (`context_chain`)**: bounded FIFO queue (`MAX_CONTEXT_FRAMES = 24`) where every node appends a stamped decision frame (`seq`, `node`, `summary`, `facts`) fed into downstream LLM prompts.
-  - **Transactional Memory Write Queue (`memory_queue`)**: nodes enqueue preference, disambiguation, and skill-alias events; only the terminal `save_memory` node drains the queue into the SQLite-backed LangGraph `BaseStore` (`preferences`, `runs`, `disambiguations` + `global/skill_aliases`), so paused or abandoned runs never pollute long-term memory.
+  - **Short-term Context Chain (`context_chain`)**: bounded FIFO queue (`MAX_CONTEXT_FRAMES = 24`) with lossless rolling compression (overflow folds into a pinned `#0 context_digest` frame so early preferences and clarifications are never lost) fed into downstream LLM prompts.
+  - **Transactional Memory Write Queue (`memory_queue`)**: nodes enqueue preference, disambiguation, and skill-alias events; only the terminal `save_memory` node drains the queue into the SQLite-backed LangGraph `BaseStore` (`preferences`, `runs` with geo/role synonym recall & deterministic cross-run market deltas, `disambiguations` + `global/skill_aliases`), so paused or abandoned runs never pollute long-term memory.
 - **Layered Resilience (Zero Crashes)**:
   - `LLMRouter` chains `gemini-2.5-flash` -> `gemini-3.8-flash` -> Anthropic Claude with retries and `429 Retry-After` pacing.
   - If *every* model is unavailable, every reasoning node degrades gracefully to deterministic rule-based fallbacks ([`src/scout/graph/fallbacks.py`](src/scout/graph/fallbacks.py)), logged transparently in `run_notes.llm_fallbacks`.
-- **FastAPI Backend, Minimal Web UI & CLI**: supports both HITL pauses, live execution trace, traceable evidence table, JSON/Markdown download, and a 3-tier Memory Inspector.
+- **FastAPI Backend, Editorial Paper UI & CLI**: archival paper dossier interface (zero emojis) handling both HITL pauses, clickable evidence citations, JSON/Markdown export, and a sticky right-rail live Context Chain, Memory Write Queue, and 3-tier Store Inspector.
 
 ---
 
