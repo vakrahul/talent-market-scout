@@ -1,0 +1,15 @@
+services:
+  talent-market-scout:
+    build: .
+    container_name: talent-market-scout
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8080
+      - DATA_DIR=/app/data
+    ports:
+      - "8080:8080"
+    volumes:
+      # Durable disk volume for SqliteSaver checkpointer, 3-Tier LangGraph Store memory & API cache
+      - ./data:/app/data
