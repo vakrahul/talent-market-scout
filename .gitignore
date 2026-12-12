@@ -10,6 +10,7 @@
 
 # Local runtime state & caches
 data/
+.insta/
 *.db
 *.sqlite
 *.sqlite3
