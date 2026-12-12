@@ -184,7 +184,7 @@ class ScoutNodes:
         summary = (
             f"Loaded memory for '{user_id}': currency={mem_ctx.preferences.preferred_currency or 'auto'}, "
             f"{len(mem_ctx.relevant_past_runs)} past brief(s), "
-            f"{len(mem_ctx.learned_skill_aliases)} learned skill alias(es)."
+            f"{len(mem_ctx.disambiguations)} saved term choice(s)."
         )
         facts = {
             "user": user_id,
@@ -855,7 +855,6 @@ class ScoutNodes:
         deduped = list(state.get("deduped_postings") or [])
         batch_results = sorted(state.get("batch_results") or [], key=lambda b: b.get("batch_index", 0))
         plan = SearchPlan.model_validate(state.get("search_plan") or {})
-        mem_ctx = MemoryContext.model_validate(state.get("memory_context") or {})
 
         fallbacks = list(state.get("llm_fallbacks") or [])
         for b in batch_results:
@@ -869,7 +868,7 @@ class ScoutNodes:
                 if pid and ext.get("is_relevant", True):
                     raw_skills_by_pid[pid] = list(ext.get("skills") or [])
 
-        unmapped = collect_unmapped_skills(raw_skills_by_pid, learned_aliases=mem_ctx.learned_skill_aliases)
+        unmapped = collect_unmapped_skills(raw_skills_by_pid)
         llm_aliases: dict[str, str] = {}
         if 4 <= len(unmapped) <= 120:
             try:
@@ -897,7 +896,6 @@ class ScoutNodes:
             duplicates_removed=int(state.get("duplicates_removed") or 0),
             target_currency=plan.target_currency,
             target_period=plan.pay_period,
-            learned_aliases=mem_ctx.learned_skill_aliases,
             llm_aliases=llm_aliases,
         )
 
@@ -910,10 +908,6 @@ class ScoutNodes:
             )
         if metrics.relevant_count == 0:
             assumptions.append("Zero active postings matched after search retries; brief is an empty-market diagnostic.")
-
-        events = []
-        if metrics.newly_learned_aliases:
-            events.append(make_memory_event("skill_alias", dict(metrics.newly_learned_aliases), "merge_and_compute_metrics"))
 
         comp = metrics.compensation
         summary = (
@@ -933,7 +927,6 @@ class ScoutNodes:
             "computed_metrics": metrics.model_dump(),
             "assumptions": assumptions,
             "llm_fallbacks": fallbacks,
-            "memory_queue": events,
             **_emit(state, "merge_and_compute_metrics", summary, facts=facts, kind="observation"),
         }
 
@@ -1110,9 +1103,6 @@ class ScoutNodes:
                 )
                 commits.append({"tier": 3, "kind": "disambiguation", "key": rec.ambiguous_term,
                                 "value": rec.resolved_value, "source": event.get("source_node")})
-            elif kind == "skill_alias":
-                n = mem_svc.save_skill_aliases(payload)
-                commits.append({"tier": 3, "kind": "skill_alias", "count": n, "source": event.get("source_node")})
 
         if merged_prefs:
             mem_svc.update_preferences(user_id=user_id, updates=merged_prefs)

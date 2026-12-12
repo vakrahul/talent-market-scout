@@ -106,6 +106,15 @@ BASE_SKILL_ALIASES: dict[str, str] = {
     "experimentation": "A/B Testing",
     "data visualization": "Data Visualization",
     "data viz": "Data Visualization",
+    "data visualizations": "Data Visualization",
+    "data visualisations": "Data Visualization",
+    "dashboarding": "Data Visualization",
+    "data analysis": "Data Analysis",
+    "data analytics": "Data Analysis",
+    "bi": "Business Intelligence",
+    "business intelligence": "Business Intelligence",
+    "ai": "AI",
+    "artificial intelligence": "AI",
     "statistical analysis": "Statistics",
     "statistics": "Statistics",
     "etl": "ETL/ELT",
@@ -271,19 +280,29 @@ def canonicalize_and_count_skills(
     llm_aliases: dict[str, str] | None = None,
     top_n: int = 20,
 ) -> tuple[list[SkillCount], dict[str, list[str]]]:
-    """Canonicalize skills and count each canonical skill AT MOST ONCE per posting_id.
+    """Canonicalize skills (cycle-free) and count each canonical skill AT MOST ONCE per posting_id.
 
     Returns:
       - `top_skills`: sorted list of SkillCount (with merged_variants & sample_posting_ids)
       - `per_posting_canonical`: mapping `posting_id -> deduplicated canonical skill list`
     """
+    canonical_targets = {v.lower() for v in BASE_SKILL_ALIASES.values()}
     merged_aliases: dict[str, str] = {}
-    if learned_aliases:
-        for k, v in learned_aliases.items():
-            merged_aliases[k.strip().lower()] = v.strip()
-    if llm_aliases:
-        for k, v in llm_aliases.items():
-            merged_aliases[k.strip().lower()] = v.strip()
+    for source_map in (learned_aliases, llm_aliases):
+        if not source_map:
+            continue
+        for k, v in source_map.items():
+            key = k.strip().lower()
+            val = v.strip()
+            if not key or not val or key == val.lower():
+                continue
+            # Cycle-prevention guard: never remap an already-canonical term or base alias
+            if key in BASE_SKILL_ALIASES or key in canonical_targets:
+                continue
+            # Resolve target through base map so chains flatten to a single canonical display name
+            val_norm = BASE_SKILL_ALIASES.get(val.lower(), val)
+            if val_norm.lower() != key:
+                merged_aliases[key] = val_norm
 
     skill_postings: dict[str, set[str]] = {}
     skill_variants: dict[str, set[str]] = {}

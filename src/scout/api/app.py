@@ -129,14 +129,20 @@ def create_app(service: ScoutService | None = None) -> FastAPI:
     @application.put("/api/memory/{user_id}/preferences")
     async def update_preferences(user_id: str, body: UpdatePreferencesRequest) -> dict[str, Any]:
         svc = _get_service()
-        updates = {k: v for k, v in body.model_dump().items() if v is not None}
+        updates = body.model_dump(exclude_unset=True)
         updated = await run_in_threadpool(svc.memory.update_preferences, user_id, updates)
         return {"user_id": user_id, "preferences": updated.model_dump()}
 
-    @application.delete("/api/memory/{user_id}")
-    async def clear_memory(user_id: str, include_global_aliases: bool = False) -> dict[str, Any]:
+    @application.delete("/api/memory/{user_id}/disambiguations/{term}")
+    async def delete_disambiguation(user_id: str, term: str) -> dict[str, Any]:
         svc = _get_service()
-        await run_in_threadpool(svc.memory.clear_user_memory, user_id, include_global_aliases)
+        await run_in_threadpool(svc.memory.delete_disambiguation, user_id, term)
+        return {"status": "deleted", "user_id": user_id, "term": term}
+
+    @application.delete("/api/memory/{user_id}")
+    async def clear_memory(user_id: str) -> dict[str, Any]:
+        svc = _get_service()
+        await run_in_threadpool(svc.memory.clear_user_memory, user_id)
         return {"status": "cleared", "user_id": user_id}
 
     return application

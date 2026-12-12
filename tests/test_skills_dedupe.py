@@ -87,3 +87,20 @@ def test_skill_canonicalization_merges_variants_and_counts_once_per_posting():
     assert counts["Kubernetes"].count == 1
     assert counts["Looker"].count == 1
     assert per_posting["P001"].count("PostgreSQL") == 1
+
+
+def test_skill_canonicalization_prevents_circular_alias_flip():
+    """Even if an LLM suggests `ai -> Artificial Intelligence`, canonical `AI` stays cycle-free."""
+    posting_skills = {
+        "P001": ["AI", "Artificial Intelligence"],
+        "P002": ["artificial intelligence"],
+    }
+    top_skills, _ = canonicalize_and_count_skills(
+        posting_skills=posting_skills,
+        total_relevant_postings=2,
+        llm_aliases={"ai": "Artificial Intelligence", "ai tools": "Artificial Intelligence"},
+    )
+    counts = {s.canonical_skill: s.count for s in top_skills}
+    assert counts["AI"] == 2
+    assert "Artificial Intelligence" not in counts
+

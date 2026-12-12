@@ -1078,8 +1078,8 @@
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
           </span>
           <div>
-            <div class="mem-tier-name">Domain Memory</div>
-            <div class="mem-tier-sub" id="sbDomainStatus">0 terms · 0 learned aliases</div>
+            <div class="mem-tier-name">Confirmed Choices</div>
+            <div class="mem-tier-sub" id="sbDomainStatus">0 saved term choices</div>
           </div>
         </div>
       </div>
@@ -1287,17 +1287,25 @@
 
             <!-- TAB 4: 3-Tier Agent Memory Ledger -->
             <div id="panel-memory" class="hidden">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
                 <div>
-                  <h3 style="margin:0;font-size:16px;">3-Tier LangGraph BaseStore Ledger (<span id="memLedgerUser">default</span>)</h3>
-                  <div style="font-size:12px;color:var(--ink-muted);">Durable SQLite-backed Store persisted across runs and server restarts.</div>
+                  <h3 style="margin:0;font-size:16px;">3-Tier LangGraph SqliteStore Memory (<span id="memLedgerUser">default</span>)</h3>
+                  <div style="font-size:12px;color:var(--ink-muted);">Powered by LangGraph's built-in SQLite Store — stores only your choices and completed briefs.</div>
                 </div>
                 <button class="btn btn-danger-ghost btn-sm" onclick="clearUserMemory()">Reset User Memory</button>
               </div>
 
+              <div class="viz-card" style="background:var(--paper-inset);margin-bottom:14px;font-size:12px;color:var(--ink-secondary);line-height:1.55;">
+                <strong>How Context Memory works on every run:</strong>
+                <strong>1. Read (`load_memory`):</strong> loads your saved currency, past briefs, and clarified terms before analyzing your request.
+                <strong>2. Chain (`context_chain`):</strong> every node passes its decision frame forward to the next node's prompt.
+                <strong>3. Commit (`memory_queue -> save_memory`):</strong> new choices queue during the run and write atomically to SQLite only when the brief finishes.
+              </div>
+
               <div class="chart-grid-2" style="margin-bottom:14px;">
                 <div class="viz-card">
-                  <div class="viz-title"><span>Tier 1 · User Preferences</span><span class="viz-sub">auto-applied</span></div>
+                  <div class="viz-title"><span>Tier 1 · Your Preferences</span><span class="viz-sub">auto-applied next run</span></div>
+                  <div style="font-size:11.5px;color:var(--ink-muted);margin:-4px 0 10px;">Applied automatically on future runs when your query omits currency, pay period, or work mode.</div>
                   <div class="plan-edit-grid" style="padding:0;background:none;border:none;">
                     <div>
                       <label for="memPrefCurrency">Preferred Currency</label>
@@ -1335,13 +1343,15 @@
                 </div>
 
                 <div class="viz-card">
-                  <div class="viz-title"><span>Tier 3 · Domain Disambiguations &amp; Skill Aliases</span></div>
-                  <div id="memTier3Box" style="font-size:12px;color:var(--ink-muted);">None recorded yet.</div>
+                  <div class="viz-title"><span>Tier 3 · Your Confirmed Term Choices</span><span class="viz-sub">from Pause #1</span></div>
+                  <div style="font-size:11.5px;color:var(--ink-muted);margin:-4px 0 10px;">When you clarify a vague term like "Engineer" or "Texas", your choice becomes the top suggestion next time.</div>
+                  <div id="memTier3Box" style="font-size:12px;color:var(--ink-muted);">No term choices saved yet.</div>
                 </div>
               </div>
 
               <div class="viz-card">
-                <div class="viz-title"><span>Tier 2 · Episodic Brief History (Saved Briefs)</span><span class="viz-sub" id="memRunsHeaderCnt">0 briefs</span></div>
+                <div class="viz-title"><span>Tier 2 · Your Past Briefs (Episodic Memory)</span><span class="viz-sub" id="memRunsHeaderCnt">0 briefs</span></div>
+                <div style="font-size:11.5px;color:var(--ink-muted);margin:-4px 0 10px;">Recalled automatically on related searches to highlight salary and posting-volume changes across runs.</div>
                 <div id="memRunsBox" style="font-size:12.5px;color:var(--ink-muted);">No completed briefs saved for this user yet.</div>
               </div>
             </div>
@@ -1512,14 +1522,13 @@
         const prefs = data.tier1_preferences || {};
         const runs = data.tier2_episodic_runs || [];
         const dis = Object.values(data.tier3_disambiguations || {});
-        const aliases = Object.entries(data.tier3_learned_skill_aliases || {});
 
         // Sidebar summary
         document.getElementById("sbPrefStatus").textContent = prefs.preferred_currency
           ? `${prefs.preferred_currency} (${prefs.preferred_pay_period || "annual"})`
           : "Auto currency & period";
         document.getElementById("sbRunsStatus").textContent = `${runs.length} past brief${runs.length === 1 ? "" : "s"} stored`;
-        document.getElementById("sbDomainStatus").textContent = `${dis.length} ${dis.length === 1 ? "term" : "terms"} · ${aliases.length} ${aliases.length === 1 ? "alias" : "aliases"}`;
+        document.getElementById("sbDomainStatus").textContent = `${dis.length} saved term ${dis.length === 1 ? "choice" : "choices"}`;
         document.getElementById("navRunsCnt").textContent = String(runs.length);
 
         // Full Memory Tab
@@ -1542,20 +1551,17 @@
             `).join("")
           : "No completed briefs saved for this user yet.";
 
-        const t3 = [];
-        if (dis.length) {
-          t3.push(`<div style="margin-bottom:8px;"><strong>Confirmed Disambiguations:</strong><div style="margin-top:4px;">${dis.map(d =>
-            `<span class="fact-pill">${esc(d.ambiguous_term)} -&gt; ${esc(d.resolved_value)} (x${d.confirmed_count})</span>`
-          ).join("")}</div></div>`);
-        }
-        if (aliases.length) {
-          t3.push(`<div><strong>Learned Skill Aliases (${aliases.length}):</strong><div style="margin-top:4px;">${aliases.slice(0, 18).map(([k, v]) =>
-            `<span class="fact-pill">${esc(k)} -&gt; ${esc(v)}</span>`
-          ).join("")}</div></div>`);
-        }
-        document.getElementById("memTier3Box").innerHTML = t3.length
-          ? t3.join("")
-          : "Using 140+ built-in skill aliases; new learned aliases and disambiguations appear here automatically.";
+        document.getElementById("memTier3Box").innerHTML = dis.length
+          ? dis.map(d => `
+              <div class="queue-row">
+                <div>
+                  <strong>"${esc(d.ambiguous_term)}"</strong> -&gt; ${esc(d.resolved_value)}
+                  <div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-muted);">field: ${esc(d.field)} · confirmed ${d.confirmed_count}x</div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" data-term="${esc(d.ambiguous_term)}" onclick="deleteDisambiguation(this.getAttribute('data-term'))">Remove</button>
+              </div>
+            `).join("")
+          : "No term choices saved yet. Clarify an ambiguous query at Pause #1 to save your preference.";
       } catch {}
     }
 
@@ -1570,6 +1576,12 @@
           preferred_work_mode: document.getElementById("memPrefWorkMode").value || null,
         }),
       });
+      await refreshMemoryLedger();
+    }
+
+    async function deleteDisambiguation(term) {
+      const uid = document.getElementById("userIdInput").value.trim() || "default";
+      await fetch(`/api/memory/${encodeURIComponent(uid)}/disambiguations/${encodeURIComponent(term)}`, { method: "DELETE" });
       await refreshMemoryLedger();
     }
 

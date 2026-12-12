@@ -21,7 +21,12 @@ from scout.memory.context_chain import (
     memory_queue_reducer,
     render_context_chain,
 )
-from scout.memory.store import ContextMemoryService, compute_historical_delta, create_memory_store
+from scout.memory.store import (
+    ContextMemoryService,
+    close_memory_store,
+    compute_historical_delta,
+    create_memory_store,
+)
 from scout.models.schemas import EpisodicBriefRecord
 from scout.service import ScoutService
 from tests.test_graph_flow import FakeLLMRouter, _make_fake_postings
@@ -94,7 +99,7 @@ def test_semantic_episodic_recall_and_historical_delta():
     assert delta["median_salary_delta_pct"] == 10.0
     assert delta["shared_top_skills"] == ["AI", "Python"]
     assert delta["new_top_skills"] == ["Go"]
-    store.close()
+    close_memory_store(store)
 
 
 def test_memory_queue_fifo_and_clear_token():
