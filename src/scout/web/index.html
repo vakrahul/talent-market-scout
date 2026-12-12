@@ -1815,7 +1815,7 @@
       try {
         const res = await fetch("/api/health");
         const data = await res.json();
-        document.getElementById("healthText").textContent = `Agent Online · ${data.primary_llm || "LLM"}`;
+        document.getElementById("healthText").textContent = data.status === "ok" ? "Agent Online · LLM" : "Agent Offline";
       } catch {
         document.getElementById("healthText").textContent = "Agent Offline";
       }
